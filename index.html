@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="author" content="Mykhailo Babych" />
+    <title>Fantasy Fighter</title>
+    <link rel="stylesheet" href="assets/css/styles.css" />
+    
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#0b0b0b" />
+    
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Fantasy Fighter" />
+    <link rel="apple-touch-icon" href="assets/icons/icon-512.png" />
+    
+    <meta name="msapplication-TileImage" content="assets/icons/icon-192.png" />
+    <meta name="msapplication-TileColor" content="#0b0b0b" />
+</head>
+<body>
+    <div id="container">
+        <canvas id="gameCanvas" width="1800" height="900"></canvas>
+    </div>
+    
+    <div id="installPrompt" style="display: none; position: fixed; bottom: 20px; right: 20px; background: #333; color: white; padding: 15px; border-radius: 8px; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+        <p>Install Fantasy Fighter for better experience!</p>
+        <button id="installButton" style="background: #4CAF50; color: white; border: none; padding: 8px 16px; margin: 5px; border-radius: 4px; cursor: pointer;">Install</button>
+        <button id="dismissButton" style="background: #f44336; color: white; border: none; padding: 8px 16px; margin: 5px; border-radius: 4px; cursor: pointer;">Dismiss</button>
+    </div>
+
+    <script src="assets/js/script.js"></script>
+    <script>
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then((registration) => {
+                        console.log('Service Worker registered successfully:', registration);
+                    })
+                    .catch((registrationError) => {
+                        console.log('Service Worker registration failed:', registrationError);
+                    });
+            });
+        }
+
+        // PWA Installation Prompt
+        let deferredPrompt;
+        const installPrompt = document.getElementById('installPrompt');
+        const installButton = document.getElementById('installButton');
+        const dismissButton = document.getElementById('dismissButton');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevent the mini-infobar from appearing on mobile
+            e.preventDefault();
+            // Stash the event so it can be triggered later
+            deferredPrompt = e;
+            
+            // Show the install prompt
+            setTimeout(() => {
+                installPrompt.style.display = 'block';
+            }, 3000); // Show after 3 seconds
+        });
+
+        installButton.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            
+            // Show the install prompt
+            deferredPrompt.prompt();
+            
+            // Wait for the user to respond to the prompt
+            const { outcome } = await deferredPrompt.userChoice;
+            
+            if (outcome === 'accepted') {
+                console.log('User accepted the install prompt');
+            } else {
+                console.log('User dismissed the install prompt');
+            }
+            
+            // Hide the install prompt
+            installPrompt.style.display = 'none';
+            deferredPrompt = null;
+        });
+
+        dismissButton.addEventListener('click', () => {
+            installPrompt.style.display = 'none';
+            // Optionally store in localStorage to not show again
+            localStorage.setItem('installPromptDismissed', 'true');
+        });
+
+        // Check if user already dismissed the prompt
+        if (localStorage.getItem('installPromptDismissed') === 'true') {
+            installPrompt.style.display = 'none';
+        }
+
+        // Track successful installation
+        window.addEventListener('appinstalled', () => {
+            console.log('PWA was installed');
+            installPrompt.style.display = 'none';
+            deferredPrompt = null;
+        });
+    </script>
+</body>
+</html>
